@@ -4,6 +4,28 @@ from collections import Counter
 
 def tokenize(t): return re.findall(r"[a-z0-9_]+", t.lower())
 
+# People type abbreviations; runbooks spell them out. Expand the query
+# (not the documents) so "oom" also matches "out of memory" in a log
+# line that never uses the abbreviation. Deliberately small and
+# domain-specific: a wrong expansion hurts precision more than a
+# missing one hurts recall, and every entry here is one I have
+# actually typed during an incident.
+EXPANSIONS = {
+    "oom": "out of memory",
+    "gc": "garbage collection",
+    "dlq": "dead letter queue",
+    "cdc": "change data capture",
+    "dedupe": "deduplicate deduplication duplicates",
+}
+
+def expand_query(query):
+    """Query tokens plus expansions for known abbreviations."""
+    tokens = tokenize(query)
+    for t in list(tokens):
+        if t in EXPANSIONS:
+            tokens += tokenize(EXPANSIONS[t])
+    return tokens
+
 class BM25Index:
     def __init__(self, chunks, k1=1.5, b=0.75):
         self.chunks=chunks; self.k1=k1; self.b=b
@@ -14,7 +36,7 @@ class BM25Index:
         n=len(self.docs)
         self.idf={t: math.log(1+(n-c+0.5)/(c+0.5)) for t,c in df.items()}
     def search(self, query, k=5):
-        q=tokenize(query); scored=[]
+        q=expand_query(query); scored=[]
         for chunk, doc in zip(self.chunks, self.docs):
             tf=Counter(doc); dl=len(doc); score=0.0
             for t in q:

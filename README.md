@@ -34,7 +34,10 @@ tiny and synthetic, so do not read more into it than that.
 ## How it works
 
 Runbooks and logs are redacted (passwords, keys, bearer tokens),
-chunked by paragraph with overlap, and indexed with BM25. A query
+chunked by paragraph with overlap, and indexed with BM25. Known
+abbreviations in the query are expanded first (`oom` also searches
+"out of memory", `dlq` searches "dead letter queue"), because people
+type the short form and runbooks spell it out. A query
 retrieves top-k chunks; the answer cites them as `[doc#chunk]`.
 Before any external LLM call there is a dry-run check on payload size,
 and every query is outcome-logged. Design notes in `DESIGN.md`.
@@ -50,8 +53,9 @@ Validation run and results: see `VALIDATION.md`.
 
 ## Limitations, honestly
 
-- BM25 matches words, not meaning. "OOM" will not find "out of memory"
-  unless both appear. Dense embeddings are next.
+- BM25 matches words, not meaning. A small hand-written expansion map
+  covers common abbreviations (oom, gc, dlq, cdc, dedupe); anything
+  outside it still only matches literally. Dense embeddings are next.
 - Sample data is invented. Real runbooks are messier.
 - No UI, no auth, no persistence. It is a CLI core, on purpose.
 

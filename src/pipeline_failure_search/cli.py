@@ -9,7 +9,9 @@ from pipeline_failure_search.evaluate import hit_at_k
 LABELLED=[("spark executor out of memory shuffle","spark-oom"),
           ("schema drift column renamed downstream","schema-drift"),
           ("late arriving data watermark backfill","late-data"),
-          ("duplicate records deduplication primary key","duplicates")]
+          ("duplicate records deduplication primary key","duplicates"),
+          # abbreviation form on purpose: exercises query expansion
+          ("executor oom killed shuffle","spark-oom")]
 
 def main(argv=None):
     ap=argparse.ArgumentParser(prog="pipeline-failure-search")

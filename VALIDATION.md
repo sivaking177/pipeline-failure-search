@@ -71,3 +71,38 @@ pipeline-failure-search eval
   only the no-key extractive path is validated here.
 - No persistence, auth, or UI. Index is rebuilt in memory per run,
   fine at this size, slow on a large corpus.
+
+## Update — 2026-12-23 (America/New_York)
+
+Change: query abbreviation expansion. `expand_query` in
+`retrieval.py` adds spelled-out terms for a small hand-written map
+(oom, gc, dlq, cdc, dedupe) before BM25 scoring, so "oom" matches a
+log line that only says "out of memory". One labelled eval query
+added in abbreviation form ("executor oom killed shuffle").
+
+Ran, fresh virtualenv, no `ANTHROPIC_API_KEY`:
+
+```bash
+python -m venv .venv
+pip install -e ".[dev]"
+pytest -q
+pipeline-failure-search ask "spark executor out of memory during shuffle"
+pipeline-failure-search ask "consumer lag one partition"
+pipeline-failure-search eval
+PYTHONPATH=src python -m pipeline_failure_search ask "spark executor out of memory during shuffle"
+```
+
+Results (Python 3.12.3, pytest 9.2.0):
+
+- Tests: **17 passed, 0 failed** (13 existing + 4 new in
+  `tests/test_expansion.py`).
+- README commands: all run as written. Spark query first hit
+  `spark-oom#0` (10.65), Kafka query `kafka-lag#0` (8.94) — unchanged
+  from Dec 21, expansion does not disturb spelled-out queries.
+- Eval: `hit@3 = 1.00 on 5 labelled queries` (was 4).
+- Spot check: `ask "oom"` now returns `spark-oom#0` (5.35) and the
+  `pipeline-failures#0` log chunk (3.32), which never contains the
+  abbreviation. Before this change only the runbook matched.
+
+Limits unchanged: the map is five entries I chose by hand, not
+learned synonyms; anything outside it still matches literally.
